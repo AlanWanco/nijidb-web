@@ -93,8 +93,8 @@ async function configure(context) {
     await increment.waitFor({ state: "visible" });
     const incrementIcon = await increment.locator("svg path").getAttribute("d");
     const decrementIcon = await decrement.locator("svg path").getAttribute("d");
-    assert.match(incrementIcon, /m6 9 6 6 6-6/, "down-chevron is paired with increment");
-    assert.match(decrementIcon, /m6 15 6-6 6 6/, "up-chevron is paired with decrement");
+    assert.match(incrementIcon, /m6 15 6-6 6 6/, "up-chevron is paired with increment");
+    assert.match(decrementIcon, /m6 9 6 6 6-6/, "down-chevron is paired with decrement");
 
     const collaboPage = await context.newPage();
     await collaboPage.goto(`${base}/admin/collabo/new`);

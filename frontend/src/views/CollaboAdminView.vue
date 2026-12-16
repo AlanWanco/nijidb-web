@@ -184,16 +184,11 @@ function validForm() {
     [period.start_date, period.end_date, period.title, period.description].some((entry) => String(entry || "").trim()),
   );
   const invalidPeriod = periods.some((period) => {
-    const start = String(period.start_date || "");
-    const end = String(period.end_date || "");
-    const startDate = new Date(`${start}T12:00:00Z`);
-    const endDate = new Date(`${end}T12:00:00Z`);
+    const start = String(period.start_date || "").trim();
+    const end = String(period.end_date || "").trim();
     return (
       !validDate(start) ||
-      !validDate(end) ||
-      Number.isNaN(startDate.getTime()) ||
-      Number.isNaN(endDate.getTime()) ||
-      startDate > endDate ||
+      (end && (!validDate(end) || start > end)) ||
       (!String(period.title || "").trim() && !String(period.description || "").trim())
     );
   });
@@ -207,7 +202,7 @@ function validForm() {
     value.images.some((image) => !safeUrl(image.url, true) || (image.source_page && !safeUrl(image.source_page))) ||
     invalidPeriod
   ) {
-    error.value = invalidPeriod ? c("请完整填写每个时间段的开始、结束日期，以及标题或描述。") : c("请填写标题和有效日期，并补齐链接标题及网址。");
+    error.value = invalidPeriod ? c("请填写每个时间段的开始日期，以及标题或描述；结束日期可留空。") : c("请填写标题和有效日期，并补齐链接标题及网址。");
     return false;
   }
   return true;
@@ -413,7 +408,7 @@ async function uploadImageUrl() {
         </div>
         <div class="cb-edit-section">
           <h2>02 / {{ c("联动时间段") }} <small>{{ form.periods.length }}</small></h2>
-          <p class="cb-muted">{{ c("每个时间段都需要开始、结束日期，以及标题或描述；可以添加多个时间段。") }}</p>
+          <p class="cb-muted">{{ c("每个时间段都需要开始日期以及标题或描述，结束日期可留空；可以添加多个时间段。") }}</p>
           <article v-for="(period, index) in form.periods" :key="index" class="cb-period-editor">
             <div class="cb-period-editor-heading">
               <strong>{{ c("时间段 {count}", { count: index + 1 }) }}</strong>
@@ -421,7 +416,7 @@ async function uploadImageUrl() {
             </div>
             <div class="cb-field-pair">
               <label>{{ c("开始日期") }}<VueDatePicker v-model="period.start_date" class="program-date-picker" model-type="yyyy-MM-dd" format="yyyy-MM-dd" :locale="localeTag()" :enable-time-picker="false" auto-apply :clearable="true" :teleport="true" :placeholder="c('选择日期')" :now-button-label="c('今天')" :action-row="todayActionRow" :config="keepActionRowConfig" /></label>
-              <label>{{ c("结束日期") }}<VueDatePicker v-model="period.end_date" class="program-date-picker" model-type="yyyy-MM-dd" format="yyyy-MM-dd" :locale="localeTag()" :enable-time-picker="false" auto-apply :clearable="true" :teleport="true" :placeholder="c('选择日期')" :now-button-label="c('今天')" :action-row="todayActionRow" :config="keepActionRowConfig" /></label>
+              <label>{{ c("结束日期") }}<VueDatePicker v-model="period.end_date" class="program-date-picker" model-type="yyyy-MM-dd" format="yyyy-MM-dd" :locale="localeTag()" :enable-time-picker="false" auto-apply :clearable="true" :teleport="true" :placeholder="c('留空表示结束时间未定')" :now-button-label="c('今天')" :action-row="todayActionRow" :config="keepActionRowConfig" /></label>
             </div>
             <label>{{ c("时间段标题") }}<input v-model="period.title" maxlength="200" /></label>
             <label>{{ c("时间段描述") }}<textarea v-model="period.description" rows="3" maxlength="2000"></textarea></label>

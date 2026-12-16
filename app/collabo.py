@@ -235,9 +235,9 @@ def normalize_collaboration_periods(value: Any) -> list[dict[str, str]]:
             raise ValueError("时间段开始日期格式无效")
         if end_raw and not end:
             raise ValueError("时间段结束日期格式无效")
-        if not start or not end:
-            raise ValueError("时间段需要填写开始和结束日期")
-        if start > end:
+        if not start:
+            raise ValueError("时间段需要填写开始日期")
+        if end and start > end:
             raise ValueError("时间段结束日期不能早于开始日期")
         if not title and not description:
             raise ValueError("时间段需要填写标题或描述")

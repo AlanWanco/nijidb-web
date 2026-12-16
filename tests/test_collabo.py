@@ -140,6 +140,43 @@ class CollaborationStorageTests(unittest.TestCase):
                 },
             )
 
+    def test_period_allows_open_end_date_and_rejects_missing_start_or_reversed_range(self) -> None:
+        item_id = "f" * 16
+        upsert_collaboration_item(
+            self.conn,
+            {
+                "id": item_id,
+                "title": "结束日未定测试",
+                "date": "2026-12-16",
+                "periods": [{"start_date": "2026-12-20", "end_date": "", "title": "常设联动"}],
+            },
+        )
+        row = self.conn.execute("SELECT periods_json FROM collaboration_items WHERE id = ?", (item_id,)).fetchone()
+        self.assertEqual(
+            json.loads(row["periods_json"]),
+            [{"start_date": "2026-12-20", "end_date": "", "title": "常设联动", "description": ""}],
+        )
+        with self.assertRaisesRegex(ValueError, "开始日期"):
+            upsert_collaboration_item(
+                self.conn,
+                {
+                    "id": "1" * 16,
+                    "title": "缺少开始日期",
+                    "date": "2026-12-16",
+                    "periods": [{"end_date": "2026-12-25", "title": "只有结束"}],
+                },
+            )
+        with self.assertRaisesRegex(ValueError, "不能早于开始日期"):
+            upsert_collaboration_item(
+                self.conn,
+                {
+                    "id": "2" * 16,
+                    "title": "日期倒置",
+                    "date": "2026-12-16",
+                    "periods": [{"start_date": "2026-12-25", "end_date": "2026-12-20", "title": "倒置"}],
+                },
+            )
+
     def test_search_matches_record_notes_and_image_metadata(self) -> None:
         item_id = "b" * 16
         upsert_collaboration_item(

@@ -35,7 +35,8 @@ const relatedLinks = computed(() => {
   return [...links.values()];
 });
 function periodDateLabel(period) {
-  return `${dateLabel(period.start_date, localeTag())} → ${dateLabel(period.end_date, localeTag())}`;
+  const start = dateLabel(period.start_date, localeTag());
+  return period.end_date ? `${start} → ${dateLabel(period.end_date, localeTag())}` : `${start} → ${c("未定")}`;
 }
 
 function target(entry) {
@@ -121,7 +122,7 @@ onBeforeUnmount(() => {
                 <li v-for="(period, index) in item.periods" :key="`${period.start_date}-${period.end_date}-${index}`">
                   <div class="cb-period-heading">
                     <strong v-if="period.title">{{ period.title }}</strong>
-                    <time :datetime="`${period.start_date}/${period.end_date}`">{{ periodDateLabel(period) }}</time>
+                    <time :datetime="period.end_date ? `${period.start_date}/${period.end_date}` : period.start_date">{{ periodDateLabel(period) }}</time>
                   </div>
                   <p v-if="period.description">{{ period.description }}</p>
                 </li>

@@ -65,10 +65,14 @@ test("periods and character tags survive item normalization and filtering", () =
     date: "2026-01-01",
     title: "Tagged",
     tags: ["ayumu"],
-    periods: [{ start_date: "2026-01-02", end_date: "2026-01-03", title: "First", description: "Details" }],
+    periods: [
+      { start_date: "2026-01-02", end_date: "2026-01-03", title: "First", description: "Details" },
+      { start_date: "2026-02-01", end_date: "", title: "Open-ended" },
+    ],
   });
   assert.deepEqual(item.tags, ["ayumu"]);
   assert.equal(item.periods[0].title, "First");
+  assert.equal(item.periods[1].end_date, "");
   assert.deepEqual(filterItems([item], { tags: ["ayumu"] }).map((entry) => entry.id), ["tagged"]);
   assert.deepEqual(filterItems([item], { tags: ["kasumi"] }), []);
 });

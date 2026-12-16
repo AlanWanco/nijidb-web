@@ -28,10 +28,12 @@ const labels = {
   动画一期10人: ["10 in Anime Season 1", "アニメ1期の10人"],
   栞子加入后10人: ["10 after Shioriko joined", "栞子加入後の10人"],
   联动时间段: ["Collaboration periods", "コラボ期間"],
-  "每个时间段都需要开始、结束日期，以及标题或描述；可以添加多个时间段。": [
-    "Each period needs start/end dates and a title or description; multiple periods are supported.",
-    "各期間には開始日・終了日とタイトルまたは説明が必要です。複数追加できます。",
+  "每个时间段都需要开始日期以及标题或描述，结束日期可留空；可以添加多个时间段。": [
+    "Each period needs a start date and a title or description (end date optional); multiple periods are supported.",
+    "各期間には開始日とタイトルまたは説明が必要です（終了日は空欄可）。複数追加できます。",
   ],
+  留空表示结束时间未定: ["Leave blank if end date is TBD", "終了日未定の場合は空欄"],
+  未定: ["TBD", "未定"],
   "时间段 {count}": ["Period {count}", "期間 {count}"],
   移除时间段: ["Remove period", "期間を削除"],
   添加时间段: ["Add period", "期間を追加"],
@@ -120,9 +122,9 @@ const labels = {
     "Enter a title, valid date, and complete link titles and URLs.",
     "タイトル・正しい日付・リンクのタイトルとURLを入力してください。",
   ],
-  "请完整填写每个时间段的开始、结束日期，以及标题或描述。": [
-    "Complete each period with start/end dates and a title or description.",
-    "各期間の開始日・終了日とタイトルまたは説明を入力してください。",
+  "请填写每个时间段的开始日期，以及标题或描述；结束日期可留空。": [
+    "Enter a start date and a title or description for each period (end date optional).",
+    "各期間の開始日とタイトルまたは説明を入力してください（終了日は空欄可）。",
   ],
   "正在上传……": ["Uploading…", "アップロード中…"],
 };

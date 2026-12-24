@@ -533,14 +533,38 @@ export function mountStaffApp({
       const rec = o.recent || { live: [], anime: [], cd: [] };
 
       $("app").innerHTML = `
-        <section class="hero">
-          <p class="eyebrow">LOVE LIVE! STAFF ARCHIVE · PREVIEW</p>
-          <h1>企划层 · 动画 · Live BD · CD 三库联合预览</h1>
-          <p class="sub">对齐 LL-Fans、KeyFrame Staff List、seesaawiki 与 VGMdb，已建立跨库异体字统一人物索引（共 ${o.unified_people.toLocaleString()} 人）。输入任意人名即可查看跨作品升迁与参与时间线。</p>
-          <form class="hero-search" onsubmit="event.preventDefault(); state.peopleQuery = this.q.value.trim(); state.peoplePage = 1; switchTab('people');">
-            <input name="q" placeholder="搜索人名（如 鈴木瑞樹、若林悠紀、槙本裕紀…）" value="${esc(state.peopleQuery)}" />
-            <button type="submit">跨库搜索</button>
-          </form>
+        <section class="hero staff-hero" id="staffHero">
+          <div class="staff-hero-grid" aria-hidden="true"></div>
+          <div class="hero-topline staff-hero-fade">
+            <p class="eyebrow"><span class="eyebrow-dot"></span>LOVE LIVE! STAFF ARCHIVE / 3-DB INDEX</p>
+            <span class="hero-stamp">ANIME · LIVE · CD<br><strong>UNIFIED INDEX</strong></span>
+          </div>
+          <div class="staff-hero-content staff-hero-fade">
+            <h1>Staff 档案<span class="title-mark" aria-hidden="true"></span></h1>
+            <p class="hero-description">企划层 · 动画 · Live BD · CD 三库联合索引。<br><span>对齐 LL-Fans、KeyFrame Staff List、seesaawiki 与 VGMdb，已建立跨库异体字统一人物索引（共 ${o.unified_people.toLocaleString()} 人）。</span></p>
+            <form class="search" onsubmit="event.preventDefault(); state.peopleQuery = this.q.value.trim(); state.peoplePage = 1; switchTab('people');">
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+              <input name="q" placeholder="搜索人名（如 鈴木瑞樹、若林悠紀、槙本裕紀…）" aria-label="搜索人名" value="${esc(state.peopleQuery)}" />
+              <button type="submit"><span>跨库搜索</span><span aria-hidden="true">↗</span></button>
+            </form>
+          </div>
+          <div class="staff-hero-art" aria-hidden="true">
+            <span class="staff-hero-art-code">NO. 05<br><b>${o.unified_people.toLocaleString()} PEOPLE</b></span>
+            <span class="staff-hero-ring staff-hero-ring-outer"></span>
+            <span class="staff-hero-ring staff-hero-ring-middle"></span>
+            <span class="staff-hero-ring staff-hero-ring-inner"></span>
+            <span class="staff-hero-axis staff-hero-axis-h"></span>
+            <span class="staff-hero-axis staff-hero-axis-v"></span>
+            <span class="staff-hero-block staff-hero-block-main"></span>
+            <span class="staff-hero-block staff-hero-block-small"></span>
+            <span class="staff-hero-dot staff-hero-dot-main"></span>
+            <span class="staff-hero-dot staff-hero-dot-small"></span>
+            <span class="staff-hero-focus"></span>
+            <span class="staff-hero-scan"></span>
+          </div>
+          <div class="staff-hero-scroll staff-hero-fade">
+            <span aria-hidden="true">SCROLL / INDEX</span><i aria-hidden="true"></i>
+          </div>
         </section>
 
         <section class="stat-grid">
@@ -678,10 +702,54 @@ export function mountStaffApp({
 
         <footer class="footer-note">
           <span>数据源：Obsidian 笔记 / seesaawiki / KeyFrame Staff List (keyframe-staff-list.com) / LL-Fans (ll-fans.jp) / VGMdb</span>
-          <span>NijiDB 风格本地预览</span>
+          <span>Love Live! Staff Archive</span>
         </footer>
       `;
+      bindStaffHeroInteractions();
     }
+
+    let heroScrollFrame = 0;
+    function updateStaffHeroScroll() {
+      heroScrollFrame = 0;
+      const hero = appEl.querySelector(".staff-hero");
+      if (!hero) return;
+      const fadeDistance = Math.max(hero.offsetHeight * 0.72, window.innerHeight * 0.65);
+      const progress = Math.min(1, Math.max(0, window.scrollY / fadeDistance));
+      hero.style.setProperty("--staff-hero-copy-opacity", String(1 - progress));
+      hero.style.setProperty("--staff-hero-art-opacity", String(1 - progress * 0.82));
+      hero.style.setProperty("--staff-hero-grid-opacity", String(0.56 - progress * 0.45));
+      hero.style.setProperty("--staff-hero-copy-shift", `${progress * -28}px`);
+      hero.style.setProperty("--staff-hero-art-shift", `${progress * 18}px`);
+    }
+    function scheduleStaffHeroScroll() {
+      if (heroScrollFrame) return;
+      heroScrollFrame = requestAnimationFrame(updateStaffHeroScroll);
+    }
+    function bindStaffHeroInteractions() {
+      const hero = appEl.querySelector(".staff-hero");
+      if (!hero) return;
+      hero.addEventListener("pointermove", (event) => {
+        if (event.pointerType && event.pointerType !== "mouse") return;
+        const bounds = hero.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        const intensity = Math.min(1, Math.hypot(x, y) * 1.4);
+        hero.style.setProperty("--staff-hero-pointer-x", `${x * 24}px`);
+        hero.style.setProperty("--staff-hero-pointer-y", `${y * 18}px`);
+        hero.style.setProperty("--staff-hero-focus-x", `${x * 46}px`);
+        hero.style.setProperty("--staff-hero-focus-y", `${y * 34}px`);
+        hero.style.setProperty("--staff-hero-focus-scale", String(1 + intensity * 0.1));
+      });
+      hero.addEventListener("pointerleave", () => {
+        hero.style.setProperty("--staff-hero-pointer-x", "0px");
+        hero.style.setProperty("--staff-hero-pointer-y", "0px");
+        hero.style.setProperty("--staff-hero-focus-x", "0px");
+        hero.style.setProperty("--staff-hero-focus-y", "0px");
+        hero.style.setProperty("--staff-hero-focus-scale", "1");
+      });
+      updateStaffHeroScroll();
+    }
+    window.addEventListener("scroll", scheduleStaffHeroScroll, { passive: true });
 
     function freqLevel(count) {
       const n = Number(count) || 0;
@@ -2055,6 +2123,8 @@ export function mountStaffApp({
       unmount() {
         isUnmounted = true;
         document.removeEventListener("keydown", handleEscKeydown);
+        window.removeEventListener("scroll", scheduleStaffHeroScroll);
+        if (heroScrollFrame) cancelAnimationFrame(heroScrollFrame);
         coreLayout.disconnect();
         document.body.style.overflow = "";
         for (const [k, prev] of Object.entries(prevGlobals)) {

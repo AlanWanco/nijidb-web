@@ -35,6 +35,7 @@ export function mountStaffApp({
       coreTier: "0",
       coreStatus: "",
       coreSort: "score",
+      corePage: 1,
       animeSeries: "",
       animeType: "",
       animeQ: "",
@@ -194,6 +195,7 @@ export function mountStaffApp({
         if (state.coreTier && state.coreTier !== "0") query.tier = state.coreTier;
         if (state.coreStatus) query.status = state.coreStatus;
         if (state.coreSort && state.coreSort !== "score") query.sort = state.coreSort;
+        if (state.corePage > 1) query.page = String(state.corePage);
       } else if (state.tab === "anime" && state.animeSeries) {
         query.series = state.animeSeries;
       } else if (state.tab === "live" && state.liveSeries) {
@@ -254,6 +256,7 @@ export function mountStaffApp({
           state.coreTier = getParam("tier") || "0";
           state.coreStatus = getParam("status");
           state.coreSort = getParam("sort") || "score";
+          state.corePage = Math.max(1, parseInt(getParam("page") || "1", 10) || 1);
         } else if (tab === "anime") {
           state.animeSeries = hasParam("series") ? getParam("series") : "";
         } else if (tab === "live") {
@@ -520,7 +523,7 @@ export function mountStaffApp({
       else if (tab === "people") { state.peopleSeries = seriesKey; state.peoplePage = 1; }
       else if (tab === "missing") { state.missingSeries = seriesKey; state.missingDb = "all"; }
       else if (tab === "matrix") state.matrixSeries = seriesKey;
-      else if (tab === "core") { state.coreSeries = seriesKey; state.coreStatus = ""; }
+      else if (tab === "core") { state.coreSeries = seriesKey; state.coreStatus = ""; state.corePage = 1; }
       switchTab(tab);
     };
 
@@ -1058,17 +1061,21 @@ export function mountStaffApp({
               </tr>
             </thead>
             <tbody>
-              ${data.rows.map(r => `
+              ${data.rows.map(r => {
+                const sm = String(r.series || "").split(/\s*\/\s*/).map(seriesMeta).find(Boolean);
+                const sClass = sm ? ` s-${sm.key}` : "";
+                return `
                 <tr>
                   <td>
-                    <div style="font-weight:700;cursor:pointer;color:var(--accent)" onclick="openAnime(${r.id})">${esc(r.title)}</div>
+                    <div class="matrix-work-title${sClass}" onclick="openAnime(${r.id})">${esc(r.title)}</div>
                     <div class="mono" style="margin-top:3px">${esc(r.release_date)} · ${esc(r.work_type)}</div>
                   </td>
                   ${data.columns.map(col => `
                     <td>${(r.cells[col] || []).map(p => personChipHtml(p.key, p.name, p.count)).join("") || `<span class="mono">—</span>`}</td>
                   `).join("")}
                 </tr>
-              `).join("")}
+              `;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -1077,8 +1084,18 @@ export function mountStaffApp({
 
     window.setCoreFilter = (patch) => {
       Object.assign(state, patch);
+      if (!Object.prototype.hasOwnProperty.call(patch, "corePage")) {
+        state.corePage = 1;
+      }
       syncHash(true);
       renderCoreHeatmap();
+    };
+
+    window.setCorePage = (page) => {
+      state.corePage = Math.max(1, page);
+      syncHash(false);
+      renderCoreHeatmap();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     const siteHeader = document.querySelector('.site-header');
@@ -1099,8 +1116,20 @@ export function mountStaffApp({
         status: state.coreStatus,
         sort: state.coreSort,
         limit: "60",
+        page: String(state.corePage),
       });
       const data = await api(`/api/core-heatmap?${qs}`);
+      const page = data.page || 1;
+      const totalPages = data.total_pages || 1;
+      const rowOffset = data.offset ?? ((page - 1) * (data.per_page || 60));
+      state.corePage = page;
+      const corePagerHtml = totalPages > 1 ? `
+        <div class="pager">
+          <button ${page <= 1 ? "disabled" : ""} onclick="setCorePage(${page - 1})">上一页</button>
+          <span class="mono">第 ${page} / ${totalPages} 页 · 共 ${data.total_people} 人</span>
+          <button ${page >= totalPages ? "disabled" : ""} onclick="setCorePage(${page + 1})">下一页</button>
+        </div>
+      ` : "";
       const seriesList = state.overview.series_catalog || [];
       const seriesBtns = `
         <button class="pill ${!state.coreSeries ? "active" : ""}" onclick="setCoreFilter({coreSeries:'', coreStatus:''})">跨企划对比</button>
@@ -1178,11 +1207,11 @@ export function mountStaffApp({
                     <td class="core-sticky-col">
                       ${peakHtml(r)}
                       <div style="display:flex;align-items:center;gap:6px">
-                        <span class="mono" style="width:20px;text-align:right;font-size:11px">${i + 1}</span>
+                        <span class="mono" style="min-width:24px;text-align:right;font-size:11px">${rowOffset + i + 1}</span>
                         ${personChipHtml(r.key, r.name, r.global_count)}
                       </div>
                       ${personLabelHtml(r)}
-                      <div class="core-meta-row" style="padding-left:26px">
+                      <div class="core-meta-row" style="padding-left:30px">
                         <span>${esc(r.top_role)}</span>
                         ${r.affiliation ? `<span>· ${esc(r.affiliation)}</span>` : ""}
                       </div>
@@ -1211,6 +1240,7 @@ export function mountStaffApp({
               </tbody>
             </table>
           </div>
+          ${corePagerHtml}
         `;
       } else {
         const years = data.years || [];
@@ -1246,11 +1276,11 @@ export function mountStaffApp({
                     <td class="core-sticky-col">
                       ${peakHtml(r)}
                       <div style="display:flex;align-items:center;gap:6px">
-                        <span class="mono" style="width:20px;text-align:right;font-size:11px">${i + 1}</span>
+                        <span class="mono" style="min-width:24px;text-align:right;font-size:11px">${rowOffset + i + 1}</span>
                         ${personChipHtml(r.key, r.name, r.global_count)}
                       </div>
                       ${personLabelHtml(r)}
-                      <div class="core-meta-row" style="padding-left:26px">
+                      <div class="core-meta-row" style="padding-left:30px">
                         <span>${esc(r.top_role)}</span>
                         ${r.affiliation ? `<span>· ${esc(r.affiliation)}</span>` : ""}
                       </div>
@@ -1337,8 +1367,14 @@ export function mountStaffApp({
           </div>
         ` : "";
 
-        bodyHtml = tenureBar + heatmapTable + timelineSection;
+        bodyHtml = tenureBar + heatmapTable + corePagerHtml + timelineSection;
       }
+
+      const startIdx = data.rows.length ? rowOffset + 1 : 0;
+      const endIdx = rowOffset + data.rows.length;
+      const rangeSummary = totalPages > 1
+        ? `（第 ${startIdx}–${endIdx} 位 · 第 ${page}/${totalPages} 页）`
+        : "";
 
       $("app").innerHTML = `
         <div class="toolbar">
@@ -1352,7 +1388,7 @@ export function mountStaffApp({
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             ${legendHtml}
-            <span class="mono">共 ${data.total_people} 位核心职员（展示前 ${Math.min(data.rows.length, data.total_people)}）${data.mode === "overview" ? " · 点击子企划表头查看年度变迁" : ""}</span>
+            <span class="mono">共 ${data.total_people} 位核心职员${rangeSummary}${data.mode === "overview" ? " · 点击子企划表头查看年度变迁" : ""}</span>
             <span class="note-hint">合同作品单独统计，不计入各团热度和署名年份。</span>
           </div>
         </div>
@@ -2139,6 +2175,7 @@ export function mountStaffApp({
           "resetPeopleFilters",
           "debouncedRenderPeople",
           "setCoreFilter",
+          "setCorePage",
           "debouncedRenderCD",
           "debouncedRenderMissing",
           "setPersonFilter",

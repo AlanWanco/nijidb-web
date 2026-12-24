@@ -1697,6 +1697,7 @@ def get_series_core_heatmap(
     status: str = "",
     sort: str = "score",
     limit: int = 60,
+    page: int = 1,
 ) -> dict:
     dbs = ("anime", "live", "cd") if scope == "all" else (scope,) if scope in ("anime", "live", "cd") else ("anime", "live", "cd")
     limit = min(150, max(10, limit))
@@ -1792,7 +1793,12 @@ def get_series_core_heatmap(
         else:
             rows_list.sort(key=lambda x: (-x["score"], -x["series_span"], -x["total_works"], x["name"]))
 
-        for row in rows_list[:limit]:
+        total_people = len(rows_list)
+        total_pages = max(1, (total_people + limit - 1) // limit)
+        page = min(total_pages, max(1, page))
+        offset = (page - 1) * limit
+        page_rows = rows_list[offset : offset + limit]
+        for row in page_rows:
             row["label"] = PERSON_INDEX["by_key"].get(row["key"], {}).get("label", "")
             row["peak_series"] = {sk: CORE_SERIES_SHORT.get(sk, sk) for sk, cell in row["cells"].items()
                                   if cell["score"] == row["max_score"]}
@@ -1800,9 +1806,13 @@ def get_series_core_heatmap(
             "mode": "overview",
             "scope": scope,
             "min_tier": min_tier,
-            "total_people": len(rows_list),
+            "page": page,
+            "per_page": limit,
+            "total_pages": total_pages,
+            "offset": offset,
+            "total_people": total_people,
             "columns": columns,
-            "rows": rows_list[:limit],
+            "rows": page_rows,
         }
 
     # Mode 2: Single sub-series yearly heatmap + transition timeline
@@ -1925,7 +1935,13 @@ def get_series_core_heatmap(
     else:
         filtered.sort(key=lambda x: (-x["score"], -x["max_tier"], -x["works"], x["name"]))
 
-    visible = {row["key"]: row for row in filtered[:limit]}
+    total_people = len(filtered)
+    total_pages = max(1, (total_people + limit - 1) // limit)
+    page = min(total_pages, max(1, page))
+    offset = (page - 1) * limit
+    page_rows = filtered[offset : offset + limit]
+
+    visible = {row["key"]: row for row in page_rows}
     for row in visible.values():
         row["peak_series"] = {} if series == "series_all" else {series: CORE_SERIES_SHORT.get(series, series)}
         row["label"] = PERSON_INDEX["by_key"].get(row["key"], {}).get("label", "")
@@ -1950,7 +1966,11 @@ def get_series_core_heatmap(
         "scope": scope,
         "min_tier": min_tier,
         "years": years,
-        "total_people": len(filtered),
+        "page": page,
+        "per_page": limit,
+        "total_pages": total_pages,
+        "offset": offset,
+        "total_people": total_people,
         "tenure_counts": {
             "all": len(all_rows),
             "all_through": tenure_counts["all_through"],
@@ -1958,7 +1978,7 @@ def get_series_core_heatmap(
             "founding": tenure_counts["founding"],
             "phase": tenure_counts["phase"],
         },
-        "rows": filtered[:limit],
+        "rows": page_rows,
         "timeline": timeline,
     }
 
@@ -2432,6 +2452,7 @@ def create_staff_router(require_edit: Callable[[Request], Any]) -> APIRouter:
         status: str = "",
         sort: str = "score",
         limit: str = "60",
+        page: str = "1",
     ) -> dict[str, Any]:
         ensure_index()
         try:
@@ -2442,6 +2463,10 @@ def create_staff_router(require_edit: Callable[[Request], Any]) -> APIRouter:
             lim = int(limit or "60")
         except ValueError:
             lim = 60
+        try:
+            pg = int(page or "1")
+        except ValueError:
+            pg = 1
         return get_series_core_heatmap(
             series=series,
             scope=scope,
@@ -2449,6 +2474,7 @@ def create_staff_router(require_edit: Callable[[Request], Any]) -> APIRouter:
             status=status,
             sort=sort,
             limit=lim,
+            page=pg,
         )
 
     @router.get("/anime/{work_id}/menu/{menu_id}")

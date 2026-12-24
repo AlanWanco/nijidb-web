@@ -20,11 +20,15 @@
     cursor: default;
   }
 
+  & button {
+    box-shadow: none;
+  }
+
     /* Page container */
     .page {
       width: min(1260px, 100%);
       margin: 0 auto;
-      padding: 32px 17px 80px;
+      padding: 20px 17px 80px;
     }
 
     .page:has(.core-table) { inline-size: 100%; }
@@ -714,7 +718,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin: 0 0 16px;
+      padding-bottom: 0;
+      border-bottom: 0;
     }
     .filter-row {
       display: flex;
@@ -1472,6 +1478,14 @@
       z-index: 3;
       border-right: 1px solid var(--line);
     }
+    .matrix-work-title {
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--sc, var(--accent));
+    }
+    .matrix-work-title:hover {
+      text-decoration: underline;
+    }
 
     /* Core Staff Heatmap */
     .core-table { border-collapse: separate; border-spacing: 0; }
@@ -1616,11 +1630,13 @@
     .drawer-close {
       width: 34px;
       height: 34px;
+      padding: 0;
       border-radius: 50%;
       border: 1px solid var(--line);
       background: transparent;
       color: var(--muted);
       font-size: 20px;
+      line-height: 1;
       cursor: pointer;
       flex-shrink: 0;
       display: grid;

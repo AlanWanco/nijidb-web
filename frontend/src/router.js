@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { watch } from "vue";
 import { api } from "./api";
 import { locale, t } from "./i18n";
+import { isStaffDrawerChange } from "./staff/tabs";
 
 const appTitle = "Nijigasaki DB";
 const collaboPageTitle = "联动立绘";
@@ -88,6 +89,7 @@ const router = createRouter({
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
   scrollBehavior(to, from, savedPosition) {
+    if (isStaffDrawerChange(to, from)) return false;
     // Tag filters update the news query in place; keep the reader at the same vertical position.
     if (to.path === "/news" && from.path === "/news" && to.query.tags !== from.query.tags) return false;
     // Program filters rewrite the query in place; keep the reader on the month they are viewing.

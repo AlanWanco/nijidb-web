@@ -35,8 +35,8 @@ onMounted(() => {
 
 watch(
   () => route.fullPath,
-  () => {
-    controller?.syncFromRoute(route);
+  (_, previousPath) => {
+    controller?.syncFromRoute(route, router.resolve(previousPath));
   },
 );
 

@@ -1462,7 +1462,7 @@
     }
 
     /* Matrix */
-    .matrix-table td { min-width: 115px; }
+    .matrix-table td { min-inline-size: 96px; }
     .matrix-table td:first-child {
       position: sticky;
       left: 0;
@@ -1488,7 +1488,7 @@
     }
 
     /* Core Staff Heatmap */
-    .core-table { border-collapse: separate; border-spacing: 0; }
+    :is(.matrix-table, .core-table) { border-collapse: separate; border-spacing: 0; }
     .core-table th, .core-table td { padding: 7px 8px; vertical-align: middle; }
     .core-table th.core-sticky-col,
     .core-table td.core-sticky-col {
@@ -1502,17 +1502,17 @@
     }
     .core-table th.core-sticky-col { z-index: 4; background: var(--surface-alt); }
     .core-table th.col-series-click { cursor: pointer; text-align: center; min-width: 96px; }
-    .table-wrap:has(> .core-table) { overflow: clip; }
-    .core-table thead {
+    .table-wrap:has(> :is(.matrix-table, .core-table)) { overflow: clip; }
+    :is(.matrix-table, .core-table) thead {
       position: sticky;
       inset-block-start: var(--nav-height, 0px);
       z-index: 5;
     }
-    .table-wrap.core-scroll {
+    .table-wrap.table-scroll {
       overflow: auto;
       max-block-size: calc(100dvh - var(--nav-height, 0px) - 2px);
     }
-    .core-scroll .core-table thead { inset-block-start: 0; }
+    .table-scroll :is(.matrix-table, .core-table) thead { inset-block-start: 0; }
     .core-table th.col-series-click, .core-table th.col-year, .core-peak span {
       color: color-mix(in oklab, var(--sc) 76%, var(--ink));
       text-transform: none;
@@ -1609,6 +1609,12 @@
       justify-content: flex-end;
     }
     .drawer-backdrop.open { display: flex; }
+    @media (prefers-reduced-motion: no-preference) {
+      .drawer-backdrop.open .drawer {
+        transition: translate 260ms cubic-bezier(.2, .75, .2, 1);
+        @starting-style { translate: 100% 0; }
+      }
+    }
     .drawer {
       width: min(780px, 100vw);
       height: 100%;
@@ -1645,6 +1651,7 @@
     .drawer-close:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .drawer-body {
       padding: 18px 22px 40px;
+      overscroll-behavior: contain;
       overflow-y: auto;
       flex: 1;
     }

@@ -97,6 +97,8 @@ MATRIX_ROLES = [
     ("企画プロデューサー", "企画P"),
     ("プロデューサー", "P"),
     ("音楽プロデューサー", "音楽P"),
+    ("アニメーションプロデューサー", "アニメP"),
+    ("制作事務", "制作事務"),
     ("企画営業", "企画営業"),
     ("宣伝", "宣伝"),
 ]
@@ -2531,7 +2533,8 @@ def create_staff_router(require_edit: Callable[[Request], Any]) -> APIRouter:
 
     @router.post("/note")
     async def api_staff_note(request: Request) -> JSONResponse:
-        require_edit(request)
+        if require_edit(request) not in ("admin", "editor"):
+            raise HTTPException(403, "仅管理员和编辑者可以修改 Staff 备注和出身／定位")
         ensure_index()
         try:
             body = await request.json()

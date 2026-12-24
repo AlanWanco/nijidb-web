@@ -16,6 +16,14 @@ export const VALID_STAFF_TABS = new Set(STAFF_TABS.map((item) => item.key));
 
 export const staffMissingCount = ref(null);
 
+export const staffDrawerKeys = ["person", "anime", "live", "cd"];
+
+export function isStaffDrawerChange(to, from) {
+  if (to.path !== from.path || !/^\/staff(?:\/|$)/.test(to.path)) return false;
+  const changed = Object.keys({ ...from.query, ...to.query }).filter(key => from.query[key] !== to.query[key]);
+  return changed.length > 0 && changed.every(key => staffDrawerKeys.includes(key));
+}
+
 export function staffTabPath(tabKey) {
   return tabKey === "overview" ? "/staff" : `/staff/${tabKey}`;
 }

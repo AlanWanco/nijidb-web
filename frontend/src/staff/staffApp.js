@@ -1,4 +1,4 @@
-import { VALID_STAFF_TABS, staffTabPath } from "./tabs";
+import { VALID_STAFF_TABS, isStaffDrawerChange, staffDrawerKeys, staffTabPath } from "./tabs";
 
 export function mountStaffApp({
   appEl,
@@ -224,6 +224,24 @@ export function mountStaffApp({
       }
     }
 
+    function syncDrawer() {
+      const { path, query } = router.currentRoute.value;
+      const next = { ...query };
+      for (const key of staffDrawerKeys) delete next[key];
+      if (state.drawer) next[state.drawer.type] = String(state.drawer.id);
+      router.push({ path, query: next });
+    }
+
+    function applyDrawer(query) {
+      const type = staffDrawerKeys.find(key => query[key]);
+      if (!type) return closeDrawer(false);
+      const raw = query[type];
+      const id = Array.isArray(raw) ? raw[0] : raw;
+      if (state.drawer?.type === type && String(state.drawer.id) === id) return;
+      const open = { person: openPerson, anime: openAnime, live: openLive, cd: openCD };
+      return open[type](type === "person" ? id : Number(id), { fromHash: true });
+    }
+
     async function applyRoute(currentRoute) {
       if (isUnmounted) return;
       isApplyingHash = true;
@@ -271,17 +289,7 @@ export function mountStaffApp({
         await render();
         if (isUnmounted) return;
 
-        if (getParam("person")) {
-          await openPerson(getParam("person"), { fromHash: true });
-        } else if (getParam("anime")) {
-          await openAnime(Number(getParam("anime")), { fromHash: true });
-        } else if (getParam("live")) {
-          await openLive(Number(getParam("live")), { fromHash: true });
-        } else if (getParam("cd")) {
-          await openCD(Number(getParam("cd")), { fromHash: true });
-        } else {
-          closeDrawer(false);
-        }
+        applyDrawer(q);
       } finally {
         isApplyingHash = false;
       }
@@ -310,7 +318,7 @@ export function mountStaffApp({
       document.body.style.overflow = "";
       if (state.drawer) {
         state.drawer = null;
-        if (shouldSync) syncHash(false);
+        if (shouldSync) syncDrawer();
       }
     }
     $("drawerClose").onclick = () => closeDrawer(true);
@@ -396,7 +404,7 @@ export function mountStaffApp({
     }
 
     window.startNoteEdit = (host) => {
-      if (!host || host.querySelector(".note-editor")) return;
+      if (!state.canEdit || !host || host.querySelector(".note-editor")) return;
       const cur = host.dataset.note || "";
       const mode = host.dataset.mode || "cell";
       host.innerHTML = `
@@ -487,6 +495,7 @@ export function mountStaffApp({
     };
 
     async function render() {
+      tableLayout.disconnect();
       const app = $("app");
       if (!state.overview) {
         app.innerHTML = `<div class="empty">正在加载三库索引...</div>`;
@@ -1080,6 +1089,7 @@ export function mountStaffApp({
           </table>
         </div>
       `;
+      observeStickyTable();
     }
 
     window.setCoreFilter = (patch) => {
@@ -1099,14 +1109,23 @@ export function mountStaffApp({
     };
 
     const siteHeader = document.querySelector('.site-header');
-    const coreLayout = new ResizeObserver(() => {
-      const table = appEl.querySelector('.core-table');
+    const tableLayout = new ResizeObserver(() => {
+      const table = appEl.querySelector('.core-table, .matrix-table');
       if (!table) return;
       const wrap = table.parentElement;
       const height = siteHeader && getComputedStyle(siteHeader).position === 'sticky' ? siteHeader.offsetHeight : 0;
       wrap.style.setProperty('--nav-height', `${height}px`);
-      wrap.classList.toggle('core-scroll', table.offsetWidth > wrap.offsetWidth - 2);
+      wrap.classList.toggle('table-scroll', table.offsetWidth > wrap.clientWidth);
     });
+
+    function observeStickyTable() {
+      tableLayout.disconnect();
+      const table = appEl.querySelector('.core-table, .matrix-table');
+      if (!table || isUnmounted) return;
+      if (siteHeader) tableLayout.observe(siteHeader);
+      tableLayout.observe(table);
+      tableLayout.observe(table.parentElement);
+    }
 
     async function renderCoreHeatmap() {
       const qs = new URLSearchParams({
@@ -1394,13 +1413,7 @@ export function mountStaffApp({
         </div>
         ${bodyHtml}
       `;
-      coreLayout.disconnect();
-      if (siteHeader) coreLayout.observe(siteHeader);
-      const table = $('app').querySelector('.core-table');
-      if (table) {
-        coreLayout.observe(table);
-        coreLayout.observe(table.parentElement);
-      }
+      observeStickyTable();
     }
 
     async function renderAnime() {
@@ -1921,20 +1934,24 @@ export function mountStaffApp({
     }
 
     window.openPerson = async (key, opts = {}) => {
-      state.drawer = { type: "person", id: key };
-      if (!opts.fromHash) syncHash(false);
+      const drawer = { type: "person", id: key };
+      state.drawer = drawer;
+      if (!opts.fromHash) syncDrawer();
       openDrawer("UNIFIED PERSON TIMELINE", "加载中...", `<div class="empty">正在查询三库记录...</div>`);
       const data = await api(`/api/person?key=${encodeURIComponent(key)}`);
+      if (isUnmounted || state.drawer !== drawer) return;
       state.personDetail = data;
       state.personFilter = { db: "all", series: "", role: "", sort: "asc", groupByYear: true, showAllRoles: false };
       renderPersonDrawer();
     };
 
     window.openAnime = async (id, opts = {}) => {
-      state.drawer = { type: "anime", id };
-      if (!opts.fromHash) syncHash(false);
+      const drawer = { type: "anime", id };
+      state.drawer = drawer;
+      if (!opts.fromHash) syncDrawer();
       openDrawer("ANIME STAFF", "加载中...", `<div class="empty">加载作品详情...</div>`);
       const data = await api(`/api/anime/${id}`);
+      if (isUnmounted || state.drawer !== drawer) return;
       const w = data.work;
       const byRole = {};
       for (const c of data.credits) {
@@ -2026,10 +2043,12 @@ export function mountStaffApp({
     };
 
     window.openLive = async (id, opts = {}) => {
-      state.drawer = { type: "live", id };
-      if (!opts.fromHash) syncHash(false);
+      const drawer = { type: "live", id };
+      state.drawer = drawer;
+      if (!opts.fromHash) syncDrawer();
       openDrawer("LIVE BD STAFF", "加载中...", `<div class="empty">加载场次详情...</div>`);
       const data = await api(`/api/live/${id}`);
+      if (isUnmounted || state.drawer !== drawer) return;
       const r = data.release;
       const bySec = {};
       for (const c of data.credits) (bySec[c.section_id] ||= []).push(c);
@@ -2072,10 +2091,12 @@ export function mountStaffApp({
     };
 
     window.openCD = async (albumId, opts = {}) => {
-      state.drawer = { type: "cd", id: albumId };
-      if (!opts.fromHash) syncHash(false);
+      const drawer = { type: "cd", id: albumId };
+      state.drawer = drawer;
+      if (!opts.fromHash) syncDrawer();
       openDrawer("CD STAFF", "加载中...", `<div class="empty">加载 CD 详情...</div>`);
       const data = await api(`/api/cd/${albumId}`);
+      if (isUnmounted || state.drawer !== drawer) return;
       const a = data.album;
       const byRole = {};
       for (const c of data.credits) {
@@ -2141,7 +2162,7 @@ export function mountStaffApp({
       .then((r) => (r.ok ? r.json() : null))
       .then((session) => {
         if (isUnmounted) return;
-        const nextEdit = Boolean(session?.authenticated);
+        const nextEdit = session?.authenticated === true && ["admin", "editor"].includes(session.role);
         if (nextEdit !== state.canEdit) {
           state.canEdit = nextEdit;
           if (state.overview) render();
@@ -2152,8 +2173,9 @@ export function mountStaffApp({
     applyRoute(route);
 
     return {
-      syncFromRoute(nextRoute) {
+      syncFromRoute(nextRoute, previousRoute) {
         if (isApplyingHash || isUnmounted) return;
+        if (isStaffDrawerChange(nextRoute, previousRoute)) return applyDrawer(nextRoute.query);
         applyRoute(nextRoute);
       },
       unmount() {
@@ -2161,7 +2183,7 @@ export function mountStaffApp({
         document.removeEventListener("keydown", handleEscKeydown);
         window.removeEventListener("scroll", scheduleStaffHeroScroll);
         if (heroScrollFrame) cancelAnimationFrame(heroScrollFrame);
-        coreLayout.disconnect();
+        tableLayout.disconnect();
         document.body.style.overflow = "";
         for (const [k, prev] of Object.entries(prevGlobals)) {
           if (prev === undefined) delete window[k];

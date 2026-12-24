@@ -33,7 +33,7 @@ const programs = ref([]);
 const allEvents = ref([]);
 const eventernoteEvents = ref([]);
 const selectedEvent = ref(null);
-const drawerOpen = ref(false);
+const detailDialog = ref(null);
 const lightboxImages = ref([]);
 const lightboxIndex = ref(-1);
 const loading = ref(true);
@@ -1218,7 +1218,6 @@ function openEvent(event) {
       time: props.originalTime || eventTime(event),
       ...props,
     };
-    drawerOpen.value = true;
     return;
   }
   const original = localDateTimeParts(props.originalStart || props.originalDate);
@@ -1232,11 +1231,14 @@ function openEvent(event) {
     originalTime: original?.time || props.originalTime || "",
     originalScheduleDate: props.originalDate || "",
   };
-  drawerOpen.value = true;
 }
 
+watch(selectedEvent, (event) => {
+  if (event) detailDialog.value.showModal();
+  else detailDialog.value.close();
+}, { flush: "post" });
+
 function closeDrawer() {
-  drawerOpen.value = false;
   selectedEvent.value = null;
   editAccessNotice.value = "";
 }
@@ -1426,16 +1428,12 @@ onUnmounted(() => {
       </section>
     </div>
 
-    <Transition name="program-drawer-backdrop">
-      <div v-if="drawerOpen" class="program-drawer-backdrop" @click="closeDrawer"></div>
-    </Transition>
-     <Transition name="program-drawer-panel">
-        <aside v-if="drawerOpen && selectedEventernote" class="program-drawer" :aria-label="t('节目详情')">
-        <div class="program-drawer-header">
-          <span class="eyebrow">{{ t("节目详情") }}</span>
-          <button type="button" class="icon-button" :aria-label="t('关闭详情')" :title="t('关闭详情')" @click="closeDrawer">×</button>
-        </div>
-        <div class="program-drawer-body">
+    <dialog ref="detailDialog" class="detail-modal program-detail-modal" :aria-label="t('节目详情')" @click.self="closeDrawer" @cancel.prevent="closeDrawer">
+      <div class="program-drawer-header">
+        <span class="eyebrow">{{ t("节目详情") }}</span>
+        <button type="button" class="icon-button" :aria-label="t('关闭详情')" :title="t('关闭详情')" @click="closeDrawer">×</button>
+      </div>
+      <div v-if="selectedEventernote" class="program-drawer-body">
           <div class="program-drawer-tags">
             <span class="program-subprogram-key">{{ t("线下活动") }}</span>
           </div>
@@ -1459,13 +1457,7 @@ onUnmounted(() => {
             </template>
           </dl>
         </div>
-      </aside>
-        <aside v-else-if="drawerOpen && selectedEvent && selectedProgram" class="program-drawer" :aria-label="t('节目详情')">
-       <div class="program-drawer-header">
-         <span class="eyebrow">{{ t("节目详情") }}</span>
-         <button type="button" class="icon-button" :aria-label="t('关闭详情')" :title="t('关闭详情')" @click="closeDrawer">×</button>
-      </div>
-      <div class="program-drawer-body">
+      <div v-else-if="selectedEvent && selectedProgram" class="program-drawer-body">
          <div class="program-drawer-tags">
             <span class="program-kind" :class="`program-kind-${selectedProgram.category}`">{{ programType(selectedProgram) }}</span>
              <span class="program-subprogram-key">{{ selectedProgram.parent_id ? selectedProgram.subprogram_name : t("主节目") }}</span>
@@ -1543,8 +1535,7 @@ onUnmounted(() => {
              {{ editAccessNotice }}
            </p>
        </div>
-      </aside>
-    </Transition>
+    </dialog>
     <NewsLightbox :images="lightboxImages" :start="lightboxIndex" @close="closeProgramLightbox" />
   </main>
 </template>

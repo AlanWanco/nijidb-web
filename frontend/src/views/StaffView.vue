@@ -50,17 +50,15 @@ onBeforeUnmount(() => {
   <div class="staff-workspace">
     <main id="main-content" tabindex="-1" ref="appEl" class="page"></main>
 
-    <div ref="drawerBackdropEl" class="drawer-backdrop">
-      <aside class="drawer">
-        <div class="drawer-head">
-          <div>
-            <div ref="drawerEyebrowEl" class="eyebrow" style="color: var(--accent)"></div>
-            <h2 ref="drawerTitleEl"></h2>
-          </div>
-          <button ref="drawerCloseEl" class="drawer-close" type="button" aria-label="关闭">×</button>
+    <dialog ref="drawerBackdropEl" class="detail-modal staff-detail-modal" aria-labelledby="staff-detail-title">
+      <div class="drawer-head">
+        <div>
+          <div ref="drawerEyebrowEl" class="eyebrow" style="color: var(--accent)"></div>
+          <h2 id="staff-detail-title" ref="drawerTitleEl"></h2>
         </div>
-        <div ref="drawerBodyEl" class="drawer-body"></div>
-      </aside>
-    </div>
+        <button ref="drawerCloseEl" class="drawer-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div ref="drawerBodyEl" class="drawer-body"></div>
+    </dialog>
   </div>
 </template>

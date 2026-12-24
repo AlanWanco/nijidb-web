@@ -297,11 +297,7 @@ export function mountStaffApp({
 
     window.switchTab = (tab, opts = {}) => {
       state.tab = tab;
-      if (!opts.keepDrawer) {
-        state.drawer = null;
-        $("drawerBackdrop").classList.remove("open");
-        document.body.style.overflow = "";
-      }
+      if (!opts.keepDrawer) closeDrawer(false);
       syncHash(Boolean(opts.replace));
       render();
     };
@@ -310,12 +306,10 @@ export function mountStaffApp({
       $("drawerEyebrow").textContent = eyebrow;
       $("drawerTitle").textContent = title;
       $("drawerBody").innerHTML = html;
-      $("drawerBackdrop").classList.add("open");
-      document.body.style.overflow = "hidden";
+      if (!drawerBackdropEl.open) drawerBackdropEl.showModal();
     }
     function closeDrawer(shouldSync = true) {
-      $("drawerBackdrop").classList.remove("open");
-      document.body.style.overflow = "";
+      drawerBackdropEl.close();
       if (state.drawer) {
         state.drawer = null;
         if (shouldSync) syncDrawer();
@@ -323,13 +317,10 @@ export function mountStaffApp({
     }
     $("drawerClose").onclick = () => closeDrawer(true);
     $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) closeDrawer(true); };
-    const handleEscKeydown = (e) => {
-      if (e.key === "Escape") {
-        if (document.activeElement && document.activeElement.closest(".note-editor")) return;
-        closeDrawer(true);
-      }
+    drawerBackdropEl.oncancel = (event) => {
+      event.preventDefault();
+      closeDrawer();
     };
-    document.addEventListener("keydown", handleEscKeydown);
 
     function labelButton(value) {
       if (!state.canEdit) {
@@ -2180,11 +2171,10 @@ export function mountStaffApp({
       },
       unmount() {
         isUnmounted = true;
-        document.removeEventListener("keydown", handleEscKeydown);
+        closeDrawer(false);
         window.removeEventListener("scroll", scheduleStaffHeroScroll);
         if (heroScrollFrame) cancelAnimationFrame(heroScrollFrame);
         tableLayout.disconnect();
-        document.body.style.overflow = "";
         for (const [k, prev] of Object.entries(prevGlobals)) {
           if (prev === undefined) delete window[k];
           else window[k] = prev;

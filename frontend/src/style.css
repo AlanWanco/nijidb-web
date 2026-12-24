@@ -4409,56 +4409,45 @@ body.program-screenshot-capturing .program-event-enter {
   font-size: 10px;
 }
 
-.program-drawer-backdrop {
-  position: fixed;
-  z-index: 39;
-  inset: 0;
-  background: #1b1d3855;
-  backdrop-filter: blur(2px);
-}
-
-.program-drawer {
-  position: fixed;
-  z-index: 40;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  width: min(430px, calc(100vw - 24px));
-  flex-direction: column;
+html:has(.detail-modal[open]) {
   overflow: hidden;
-  border-right: 1px solid var(--line);
+}
+
+.detail-modal {
+  --detail-gap: clamp(10px, 3vmin, 32px);
+  inline-size: min(var(--detail-width, 680px), 100% - 2 * var(--detail-gap));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2 * var(--detail-gap));
+  margin: auto;
+  padding: 0;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: clamp(16px, 3vmin, 24px);
   background: var(--surface);
-  box-shadow: 18px 0 45px #1b1d3840;
+  color: var(--ink);
+  box-shadow: 0 18px 60px var(--shadow);
 }
 
-.program-drawer-backdrop-enter-active {
-  animation: program-drawer-backdrop-enter 220ms ease-out both;
+.detail-modal[open] {
+  display: flex;
+  flex-direction: column;
 }
 
-.program-drawer-backdrop-leave-active {
-  animation: program-drawer-backdrop-enter 180ms ease-in reverse both;
+.detail-modal::backdrop {
+  background: oklch(18% .03 280 / .48);
+  backdrop-filter: blur(4px);
 }
 
-.program-drawer-panel-enter-active {
-  animation: program-drawer-enter 260ms cubic-bezier(.2, .75, .2, 1) both;
-}
-
-.program-drawer-panel-leave-active {
-  animation: program-drawer-enter 220ms cubic-bezier(.4, 0, .8, .3) reverse both;
-}
-
-@keyframes program-drawer-backdrop-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes program-drawer-enter {
-  from { opacity: 0; transform: translateX(-100%); }
-  to { opacity: 1; transform: translateX(0); }
+@media (prefers-reduced-motion: no-preference) {
+  .detail-modal[open] {
+    transition: opacity 200ms ease-out, scale 220ms ease-out;
+    @starting-style { opacity: 0; scale: .97; }
+  }
 }
 
 .program-drawer-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4474,6 +4463,7 @@ body.program-screenshot-capturing .program-event-enter {
 }
 
 .program-drawer-body {
+  overscroll-behavior: contain;
   overflow-y: auto;
   padding: 30px 24px 44px;
 }
@@ -4508,7 +4498,7 @@ body.program-screenshot-capturing .program-event-enter {
   gap: 8px;
 }
 
-.program-drawer h2 {
+.program-detail-modal h2 {
   margin: 15px 0 20px;
   font-family: var(--display-font);
   font-size: clamp(27px, 5vw, 38px);
@@ -7484,10 +7474,6 @@ html[data-theme="mocha"] .dp__theme_dark {
     grid-template-columns: 1fr;
   }
 
-  .program-drawer {
-    width: calc(100vw - 18px);
-  }
-
   .program-drawer-header,
   .program-drawer-body {
     padding-right: 18px;
@@ -8978,13 +8964,6 @@ html[data-theme="mocha"] .staff-nav-badge {
   .route-content-enter-active,
   .route-content-leave-active {
     transition: none;
-  }
-
-  .program-drawer-backdrop-enter-active,
-  .program-drawer-backdrop-leave-active,
-  .program-drawer-panel-enter-active,
-  .program-drawer-panel-leave-active {
-    animation: none;
   }
 
   .program-calendar-slide-next,

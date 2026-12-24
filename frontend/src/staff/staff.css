@@ -1598,33 +1598,11 @@
     .tl-promo-item { display: inline-flex; align-items: center; gap: 3px; margin: 1px 6px 1px 0; white-space: nowrap; }
     .tl-promo-arrow { font-family: var(--mono); font-size: 11px; color: var(--ok); font-weight: 700; }
 
-    /* Slide-over Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: color-mix(in srgb, #11111b 45%, transparent);
-      backdrop-filter: blur(4px);
-      display: none;
-      justify-content: flex-end;
-    }
-    .drawer-backdrop.open { display: flex; }
-    @media (prefers-reduced-motion: no-preference) {
-      .drawer-backdrop.open .drawer {
-        transition: translate 260ms cubic-bezier(.2, .75, .2, 1);
-        @starting-style { translate: 100% 0; }
-      }
-    }
-    .drawer {
-      width: min(780px, 100vw);
-      height: 100%;
-      background: var(--surface);
-      border-left: 1px solid var(--line);
-      display: flex;
-      flex-direction: column;
-      box-shadow: -16px 0 48px var(--shadow);
-    }
+    .staff-detail-modal { --detail-width: 900px; }
     .drawer-head {
+      flex: none;
+      max-block-size: 30dvh;
+      overflow: auto;
       padding: 18px 22px;
       border-bottom: 1px solid var(--line);
       display: flex;
@@ -1653,7 +1631,12 @@
       padding: 18px 22px 40px;
       overscroll-behavior: contain;
       overflow-y: auto;
-      flex: 1;
+      flex: 1 1 auto;
+    }
+
+    .staff-detail-modal :is(.career-chips, .tl-item) :is(.badge, .mono) {
+      white-space: normal;
+      max-inline-size: 100%;
     }
 
     .timeline {

@@ -38,6 +38,15 @@ const archiveChoices = [
     description: "整理虹咲官方 Topics、News 与历史公告。",
     action: "进入官网新闻",
   },
+  {
+    path: "/staff",
+    theme: "staff",
+    index: "05",
+    eyebrow: "STAFF ARCHIVE",
+    title: "Staff 档案",
+    description: "检索 Love Live! 动画、Live BD 与 CD 职员表，追踪企划负责人沿革与核心人物履历。",
+    action: "进入 Staff 档案",
+  },
 ];
 </script>
 

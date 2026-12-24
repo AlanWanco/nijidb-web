@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import PalettePicker from "./components/PalettePicker.vue";
 import { currentLanguage, languageOptions, locale, setLocale, t } from "./i18n";
+import { STAFF_TABS, staffMissingCount, staffTabPath } from "./staff/tabs";
 import { effectiveFlavor, normalizeTheme, paletteFor } from "./theme";
 
 const route = useRoute();
@@ -19,7 +20,10 @@ const themeOptions = computed(() => [
   { value: "mocha", label: t("夜间"), description: t("深色模式") },
 ]);
 const languageMenuOpen = ref(false);
+const staffMenuOpen = ref(false);
 const archiveTransition = ref(false);
+const isStaffRoute = computed(() => route.path === "/staff" || route.path.startsWith("/staff/"));
+const activeStaffTab = computed(() => (isStaffRoute.value ? String(route.params.tab || "overview") : ""));
 const globalSearchOpen = ref(false);
 const globalSearchQuery = ref("");
 const globalSearchInput = ref(null);
@@ -151,6 +155,17 @@ function prepareArchiveTransition(targetPath, event) {
   }, 500);
 }
 
+function handleStaffNavClick(targetPath, event) {
+  staffMenuOpen.value = false;
+  prepareArchiveTransition(targetPath, event);
+}
+
+function handleStaffMenuFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    staffMenuOpen.value = false;
+  }
+}
+
 function handleSchemeChange(event) {
   systemDark.value = event.matches;
 }
@@ -162,6 +177,7 @@ watch(flavor, () => {
 
 watch(() => route.path, (nextPath, previousPath) => {
   if (nextPath !== previousPath && globalSearchOpen.value) closeGlobalSearch();
+  staffMenuOpen.value = false;
 });
 
 onMounted(() => {
@@ -192,6 +208,41 @@ onBeforeUnmount(() => {
           <RouterLink class="program-link" to="/programs" @click="prepareArchiveTransition('/programs', $event)">{{ t("节目档案") }}</RouterLink>
           <RouterLink class="illustration-link" to="/collabo" @click="prepareArchiveTransition('/collabo', $event)">{{ t("联动立绘") }}</RouterLink>
           <RouterLink class="news-link" to="/news" @click="prepareArchiveTransition('/news', $event)">{{ t("官网新闻") }}</RouterLink>
+          <div
+            class="section-nav-dropdown"
+            :class="{ open: staffMenuOpen }"
+            @mouseenter="staffMenuOpen = true"
+            @mouseleave="staffMenuOpen = false"
+            @focusout="handleStaffMenuFocusOut"
+          >
+            <RouterLink
+              class="staff-link"
+              :class="{ 'router-link-active': isStaffRoute }"
+              to="/staff"
+              aria-haspopup="menu"
+              :aria-expanded="String(staffMenuOpen)"
+              @click="handleStaffNavClick('/staff', $event)"
+            >
+              <span>{{ t("Staff 档案") }}</span>
+              <svg class="section-nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg>
+            </RouterLink>
+            <div class="section-nav-menu" role="menu" :aria-label="t('Staff 档案')">
+              <div class="section-nav-menu-panel">
+                <RouterLink
+                  v-for="tab in STAFF_TABS"
+                  :key="tab.key"
+                  class="section-nav-menu-item"
+                  :class="{ active: activeStaffTab === tab.key }"
+                  :to="staffTabPath(tab.key)"
+                  role="menuitem"
+                  @click="staffMenuOpen = false"
+                >
+                  <span>{{ tab.label }}</span>
+                  <span v-if="tab.key === 'missing' && staffMissingCount !== null" class="staff-nav-badge">{{ staffMissingCount }}</span>
+                </RouterLink>
+              </div>
+            </div>
+          </div>
         </nav>
       </div>
       <nav class="site-nav">
@@ -220,6 +271,20 @@ onBeforeUnmount(() => {
         <PalettePicker :flavor="flavor" :selected="palette" @select="setPalette" />
       </nav>
     </header>
+    <nav v-if="isStaffRoute" class="staff-subnav" :aria-label="t('Staff 档案')">
+      <div class="staff-subnav-inner">
+        <RouterLink
+          v-for="tab in STAFF_TABS"
+          :key="tab.key"
+          class="staff-subnav-link"
+          :class="{ active: activeStaffTab === tab.key }"
+          :to="staffTabPath(tab.key)"
+        >
+          <span>{{ tab.label }}</span>
+          <span v-if="tab.key === 'missing' && staffMissingCount !== null" class="staff-nav-badge">{{ staffMissingCount }}</span>
+        </RouterLink>
+      </div>
+    </nav>
     <RouterView v-slot="{ Component, route: viewRoute }">
       <Transition v-if="archiveTransition && viewRoute.meta.pageTransition" name="route-content" mode="out-in" appear>
         <component :is="Component" />

@@ -22,6 +22,16 @@ const router = createRouter({
       component: () => import("./views/NewsView.vue"),
       meta: { title: "官网新闻", pageTransition: true },
     },
+    {
+      path: "/staff",
+      component: () => import("./views/StaffView.vue"),
+      meta: { title: "Staff 档案", pageTransition: true },
+    },
+    {
+      path: "/staff/:tab(overview|people|leadership|matrix|core|anime|live|cd|missing)",
+      component: () => import("./views/StaffView.vue"),
+      meta: { title: "Staff 档案" },
+    },
     { path: "/news/:newsId", component: () => import("./views/NewsDetailView.vue"), meta: { title: "新闻详情" } },
     { path: "/release/:releaseId", component: () => import("./views/ReleaseView.vue"), meta: { title: "发行详情" } },
     {

@@ -23,6 +23,9 @@ class FrontendRoutingTests(unittest.TestCase):
             "music",
             "news",
             "news/0123456789abcdef",
+            "staff",
+            "staff/leadership",
+            "staff/missing",
             "release/cd01_6289",
             "programs",
             "programs/202609",
@@ -51,6 +54,7 @@ class FrontendRoutingTests(unittest.TestCase):
             "news/not-an-extension.php",
             "programs/not-a-month",
             "collabo/20260917-not-a-slug",
+            "staff/unknown",
         ):
             with self.subTest(path=path):
                 self.assertFalse(main.is_frontend_route(path))

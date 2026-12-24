@@ -72,6 +72,7 @@ from app.news import (
     truncate_news_summary,
     upsert_news_record,
 )
+from app.staff import create_staff_router
 from app.music import (
     SOURCE_URL as MUSIC_SOURCE_URL,
     add_credit as music_add_credit,
@@ -149,6 +150,8 @@ FRONTEND_ROUTE_PATTERNS = tuple(
         r"^music$",
         r"^news$",
         r"^news/[^/]+$",
+        r"^staff$",
+        r"^staff/(?:overview|people|leadership|matrix|core|anime|live|cd|missing)$",
         r"^release/[^/]+$",
         r"^programs$",
         r"^programs/\d{6}$",
@@ -3979,6 +3982,8 @@ def editor_request_allowed(request: Request) -> bool:
         return True
     if path == "/api/admin/collabo" or path.startswith("/api/admin/collabo/"):
         return True
+    if path == "/api/staff/note":
+        return True
     return False
 
 
@@ -7184,6 +7189,7 @@ class SafeStaticFiles(StaticFiles):
 
 app = FastAPI(title="Nijigasaki DB", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
+app.include_router(create_staff_router(require_api_admin))
 app.mount("/media", SafeStaticFiles(directory=str(MEDIA_DIR)), name="media")
 if FRONTEND_DIST.is_dir():
     app.mount("/assets", SafeStaticFiles(directory=str(FRONTEND_DIST / "assets")), name="frontend-assets")

@@ -1053,7 +1053,7 @@ export function mountStaffApp({
           </div>
         </div>
         <div class="table-wrap">
-          <table class="matrix-table">
+          <table class="matrix-table sticky-table">
             <thead>
               <tr>
                 <th>作品 / 日期</th>
@@ -1101,21 +1101,22 @@ export function mountStaffApp({
 
     const siteHeader = document.querySelector('.site-header');
     const tableLayout = new ResizeObserver(() => {
-      const table = appEl.querySelector('.core-table, .matrix-table');
-      if (!table) return;
-      const wrap = table.parentElement;
       const height = siteHeader && getComputedStyle(siteHeader).position === 'sticky' ? siteHeader.offsetHeight : 0;
-      wrap.style.setProperty('--nav-height', `${height}px`);
-      wrap.classList.toggle('table-scroll', table.offsetWidth > wrap.clientWidth);
+      appEl.style.setProperty('--nav-height', `${height}px`);
+      for (const table of appEl.querySelectorAll('.sticky-table')) {
+        const wrap = table.parentElement;
+        wrap.classList.toggle('table-scroll', table.offsetWidth > wrap.clientWidth);
+      }
     });
 
     function observeStickyTable() {
       tableLayout.disconnect();
-      const table = appEl.querySelector('.core-table, .matrix-table');
-      if (!table || isUnmounted) return;
+      if (isUnmounted) return;
       if (siteHeader) tableLayout.observe(siteHeader);
-      tableLayout.observe(table);
-      tableLayout.observe(table.parentElement);
+      for (const table of appEl.querySelectorAll('.sticky-table')) {
+        tableLayout.observe(table);
+        tableLayout.observe(table.parentElement);
+      }
     }
 
     async function renderCoreHeatmap() {
@@ -1196,7 +1197,7 @@ export function mountStaffApp({
         const rows = data.rows || [];
         bodyHtml = `
           <div class="table-wrap">
-            <table class="core-table">
+            <table class="core-table sticky-table">
               <thead>
                 <tr>
                   <th class="core-sticky-col">最热企划 · 人物 · 最高职位</th>
@@ -1270,7 +1271,7 @@ export function mountStaffApp({
 
         const heatmapTable = `
           <div class="table-wrap">
-            <table class="core-table s-${esc(data.series)}">
+            <table class="core-table sticky-table s-${esc(data.series)}">
               <thead>
                 <tr>
                   <th class="core-sticky-col">最热企划 · 人物 · 最高职位</th>
@@ -1425,7 +1426,7 @@ export function mountStaffApp({
           <span class="mono">${data.items.length} 部作品 · 点击行查看企划层与 KSL 逐集名单</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="sticky-table">
             <thead>
               <tr><th>日期</th><th>标题</th><th>系列</th><th>类型</th><th>企划层</th><th>总条数</th><th>来源标识</th></tr>
             </thead>
@@ -1449,6 +1450,7 @@ export function mountStaffApp({
           </table>
         </div>
       `;
+      observeStickyTable();
     }
 
     async function renderLive() {
@@ -1482,7 +1484,7 @@ export function mountStaffApp({
         </div>
         <div class="table-wrap">
           ${isRel ? `
-            <table>
+            <table class="sticky-table">
               <thead><tr><th>Live 举办时间</th><th>BD 发售时间</th><th>标题</th><th>系列</th><th>状态</th><th>Staff 条数</th></tr></thead>
               <tbody>
                 ${data.releases.map(r => `
@@ -1498,7 +1500,7 @@ export function mountStaffApp({
               </tbody>
             </table>
           ` : `
-            <table>
+            <table class="sticky-table">
               <thead><tr><th>LLF ID</th><th>BD 发售时间</th><th>Live 举办时间</th><th>LL-Fans 名称</th><th>系列</th><th>状态</th><th>备注</th></tr></thead>
               <tbody>
                 ${data.alignment.map(a => `
@@ -1517,6 +1519,7 @@ export function mountStaffApp({
           `}
         </div>
       `;
+      observeStickyTable();
     }
 
     async function renderCD() {
@@ -1551,7 +1554,7 @@ export function mountStaffApp({
         </div>
         <div class="table-wrap">
           ${data.items.length ? `
-            <table>
+            <table class="sticky-table">
               <thead><tr><th>发售日</th><th>品番</th><th>标题</th><th>系列</th><th>类型</th><th>VGMdb</th></tr></thead>
               <tbody>
                 ${data.items.map(cdTableRow).join("")}
@@ -1571,7 +1574,7 @@ export function mountStaffApp({
               <span class="mono fold-hint">FC限定 / Live BD特典 / 动画特典 / 剧场版特典</span>
             </summary>
             <div class="table-wrap">
-              <table>
+              <table class="sticky-table">
                 <thead><tr><th>发售日</th><th>品番</th><th>标题</th><th>系列</th><th>类型</th><th>VGMdb</th></tr></thead>
                 <tbody>
                   ${unlisted.map(cdTableRow).join("")}
@@ -1581,6 +1584,7 @@ export function mountStaffApp({
           </details>
         ` : ""}
       `;
+      observeStickyTable();
     }
 
     let cdTimer = 0;

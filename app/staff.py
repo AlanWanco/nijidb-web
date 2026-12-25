@@ -303,6 +303,57 @@ def canonical_role(role: str | None) -> str:
     return ROLE_CANONICAL_MAP.get(lookup, s)
 
 
+AFFILIATION_CANONICAL_MAP: dict[str, str] = {
+    "amuse": "Amuse",
+    "bandai namco music live": "Bandai Namco Music Live",
+    "bnml": "Bandai Namco Music Live",
+    "bandai namco arts": "BANDAI NAMCO Arts",
+    "bandai namco artists": "BANDAI NAMCO Arts",
+    "bna": "BANDAI NAMCO Arts",
+    "bandai namco filmworks": "Bandai Namco Filmworks",
+    "bnfw": "Bandai Namco Filmworks",
+    "bushiroad": "Bushiroad",
+    "ブシロード": "Bushiroad",
+    "kadokawa": "KADOKAWA",
+    "角川": "KADOKAWA",
+    "atd": "atd inc.",
+    "atd inc.": "atd inc.",
+    "nippon columbia": "Nippon Columbia",
+    "face music": "FACE MUSIC",
+    "facemusic": "FACE MUSIC",
+    "scoop music": "SCOOP Music",
+    "jazzin'park": "Jazzin'park",
+    "n/y inc.": "N/Y inc.",
+    "ny inc.": "N/Y inc.",
+    "asahi production": "ASAHI PRODUCTION",
+    "redefine": "Redefine",
+    "sister": "SISTER.INC.",
+    "sister.inc.": "SISTER.INC.",
+    "japan central music,ltd": "Japan Central Music,LTD.",
+    "japan central music,ltd.": "Japan Central Music,LTD.",
+    "five eighth": "Five Eighth",
+    "five eighth inc.": "Five Eighth",
+    "coo": "COO inc.",
+    "coo inc.": "COO inc.",
+    "brooklyn ny": "Brooklyn, NY",
+    "brooklyn, ny": "Brooklyn, NY",
+    "artre refact": "Arte Refact",
+    "kibatsh inc.": "kibatsu inc.",
+    "startdust": "STARDUST",
+    "imagica ema": "Imagica EMS",
+}
+
+
+def canonical_affiliation(aff: str | None) -> str:
+    if not aff:
+        return ""
+    s = unicodedata.normalize("NFKC", aff).strip()
+    if not s:
+        return ""
+    s = re.sub(r"\s+", " ", s).replace("’", "'").replace("‘", "'")
+    return AFFILIATION_CANONICAL_MAP.get(s.lower(), s)
+
+
 def open_ro(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
@@ -494,8 +545,9 @@ def build_person_index() -> dict:
             entry["roles"][crole] += 1
         if r["role_category"] in ("executive", "producer", "music", "marketing"):
             entry["planning_hits"] += 1
-        if r["affiliation"]:
-            entry["affiliations"].add(r["affiliation"])
+        caff = canonical_affiliation(r["affiliation"])
+        if caff:
+            entry["affiliations"].add(caff)
         if r["series"]:
             entry["series"].add(r["series"])
         bump_date(entry, r["release_date"])
@@ -519,8 +571,9 @@ def build_person_index() -> dict:
         if crole:
             entry["roles"][crole] += 1
         entry["planning_hits"] += 1
-        if r["affiliation"]:
-            entry["affiliations"].add(r["affiliation"])
+        caff = canonical_affiliation(r["affiliation"])
+        if caff:
+            entry["affiliations"].add(caff)
         if r["series"]:
             entry["series"].add(r["series"])
         bump_date(entry, r["release_date"] or r["event_date_start"])
@@ -556,7 +609,7 @@ def build_person_index() -> dict:
                 for k in ("producer", "a&r", "director", "プロデューサー", "企画", "宣伝", "manager", "マネージャー", "ディレクター")
             ):
                 entry["planning_hits"] += 1
-        aff = (r["affiliation_ja"] or r["affiliation_en"] or "").strip()
+        aff = canonical_affiliation(r["affiliation_ja"] or r["affiliation_en"])
         if aff:
             entry["affiliations"].add(aff)
         series = album_series.get(r["album_id"]) or r["products"]
@@ -752,7 +805,7 @@ def build_core_heatmap_cache() -> tuple[dict[tuple[str, str], list[tuple]], dict
         if not meta:
             return
         tier, abbr = meta
-        aff_s = (aff or "").strip()
+        aff_s = canonical_affiliation(aff)
         for sk in skeys:
             buckets[(sk, db)].append((yr, pkey, item_id, crole, tier, abbr, aff_s))
 
@@ -1044,7 +1097,7 @@ def search_people(
     nq = norm_key(q)
     lq = q.strip().lower()
     crl = canonical_role(role).lower() if role.strip() else ""
-    al = affiliation.strip().lower()
+    al = canonical_affiliation(affiliation).lower() if affiliation.strip() else ""
     matched = []
     for r in PERSON_INDEX["records"]:
         if scope == "anime" and r["anime_works"] == 0:
@@ -1128,6 +1181,7 @@ def get_person_detail(key: str) -> dict | None:
             if norm_key(r["name_norm"]) == nk:
                 anime_work_ids.add(r["work_id"])
                 crole = canonical_role(r["role_norm"])
+                caff = canonical_affiliation(r["affiliation"])
                 timeline.append({
                     "db": "anime",
                     "date": r["release_date"] or "",
@@ -1140,7 +1194,8 @@ def get_person_detail(key: str) -> dict | None:
                     "role_raw": r["role_norm"] or "",
                     "roles_list": [crole] if crole else [],
                     "role_category": r["role_category"],
-                    "affiliation": r["affiliation"],
+                    "affiliation": caff or None,
+                    "affiliations_list": [caff] if caff else [],
                     "note": r["episode_note"] or r["correction_note"],
                     "source": r["source"],
                 })
@@ -1174,6 +1229,7 @@ def get_person_detail(key: str) -> dict | None:
             if norm_key(r["name_norm"]) == nk:
                 live_release_ids.add(r["release_id"])
                 crole = canonical_role(r["role_norm"])
+                caff = canonical_affiliation(r["affiliation"])
                 timeline.append({
                     "db": "live",
                     "date": r["release_date"] or r["event_date_start"] or "",
@@ -1189,7 +1245,8 @@ def get_person_detail(key: str) -> dict | None:
                     "role_raw": r["role_norm"] or "",
                     "roles_list": [crole] if crole else [],
                     "role_category": "live",
-                    "affiliation": r["affiliation"],
+                    "affiliation": caff or None,
+                    "affiliations_list": [caff] if caff else [],
                     "note": f"担当: {r['unit_group']}" if r["unit_group"] else None,
                     "source": "live_bd",
                 })
@@ -1225,7 +1282,7 @@ def get_person_detail(key: str) -> dict | None:
                 aid = r["album_id"]
                 raw_role = (r["role_ja"] or r["role_en"] or "").strip()
                 role = canonical_role(raw_role)
-                aff = (r["affiliation_ja"] or r["affiliation_en"] or "").strip()
+                aff = canonical_affiliation(r["affiliation_ja"] or r["affiliation_en"])
                 if aid not in cd_grouped:
                     ser = album_series.get(aid) or r["products"] or ""
                     cd_grouped[aid] = {
@@ -1250,6 +1307,7 @@ def get_person_detail(key: str) -> dict | None:
         cc.close()
 
     for item in cd_grouped.values():
+        affs_sorted = sorted(item["affiliations"])
         timeline.append({
             "db": "cd",
             "date": item["date"],
@@ -1262,7 +1320,8 @@ def get_person_detail(key: str) -> dict | None:
             "role_raw": " / ".join(item["roles_raw"]),
             "roles_list": item["roles"],
             "role_category": "cd",
-            "affiliation": ", ".join(sorted(item["affiliations"])) or None,
+            "affiliation": " / ".join(affs_sorted) or None,
+            "affiliations_list": affs_sorted,
             "note": None,
             "source": "vgmdb",
         })
@@ -1282,19 +1341,19 @@ def get_person_detail(key: str) -> dict | None:
                 role_counts[rl] += 1
         for sk in item["series_keys"]:
             series_counts[sk] += 1
-        raw_aff = item["affiliation"] or ""
-        if raw_aff:
-            for part in (p.strip() for p in raw_aff.split(",") if p.strip()):
-                sp = aff_spans.get(part)
-                if sp is None:
-                    sp = {"affiliation": part, "first_date": dt or None, "last_date": dt or None, "count": 0}
-                    aff_spans[part] = sp
-                sp["count"] += 1
-                if dt:
-                    if not sp["first_date"] or dt < sp["first_date"]:
-                        sp["first_date"] = dt
-                    if not sp["last_date"] or dt > sp["last_date"]:
-                        sp["last_date"] = dt
+        for part in item.get("affiliations_list") or ():
+            if not part:
+                continue
+            sp = aff_spans.get(part)
+            if sp is None:
+                sp = {"affiliation": part, "first_date": dt or None, "last_date": dt or None, "count": 0}
+                aff_spans[part] = sp
+            sp["count"] += 1
+            if dt:
+                if not sp["first_date"] or dt < sp["first_date"]:
+                    sp["first_date"] = dt
+                if not sp["last_date"] or dt > sp["last_date"]:
+                    sp["last_date"] = dt
 
     series_label_map = {s["key"]: s["label"] for s in SERIES_CATALOG}
     career = {

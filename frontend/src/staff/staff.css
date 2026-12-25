@@ -956,7 +956,7 @@
       background: var(--surface);
       border: 1px dashed var(--line);
       border-radius: 14px;
-      overflow: hidden;
+      overflow: clip;
     }
     .upcoming-fold > summary {
       list-style: none;
@@ -1488,7 +1488,7 @@
     }
 
     /* Core Staff Heatmap */
-    :is(.matrix-table, .core-table) { border-collapse: separate; border-spacing: 0; }
+    .sticky-table { border-collapse: separate; border-spacing: 0; }
     .core-table th, .core-table td { padding: 7px 8px; vertical-align: middle; }
     .core-table th.core-sticky-col,
     .core-table td.core-sticky-col {
@@ -1502,8 +1502,8 @@
     }
     .core-table th.core-sticky-col { z-index: 4; background: var(--surface-alt); }
     .core-table th.col-series-click { cursor: pointer; text-align: center; min-width: 96px; }
-    .table-wrap:has(> :is(.matrix-table, .core-table)) { overflow: clip; }
-    :is(.matrix-table, .core-table) thead {
+    .table-wrap:has(> .sticky-table) { overflow: clip; }
+    .sticky-table thead {
       position: sticky;
       inset-block-start: var(--nav-height, 0px);
       z-index: 5;
@@ -1512,7 +1512,7 @@
       overflow: auto;
       max-block-size: calc(100dvh - var(--nav-height, 0px) - 2px);
     }
-    .table-scroll :is(.matrix-table, .core-table) thead { inset-block-start: 0; }
+    .table-scroll .sticky-table thead { inset-block-start: 0; }
     .core-table th.col-series-click, .core-table th.col-year, .core-peak span {
       color: color-mix(in oklab, var(--sc) 76%, var(--ink));
       text-transform: none;

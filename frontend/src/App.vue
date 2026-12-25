@@ -332,8 +332,8 @@ onBeforeUnmount(() => {
         <span class="footer-links">
           <a href="https://events.nijigaku.fans/" target="_blank" rel="noopener noreferrer">Nijigaku Events</a>
           <a href="https://ll-fans.jp/" target="_blank" rel="noopener noreferrer">LL-Fans</a>
-          <a href="https://anilive.nekoss.cn/" target="_blank" rel="noopener noreferrer">AniLive</a>
-          <a href="https://anilive-library.nekoss.cn/" target="_blank" rel="noopener noreferrer">AniLive Library</a>
+          <a href="https://player.anilive.moe/" target="_blank" rel="noopener noreferrer">AniLive 放映室</a>
+          <a href="https://library.anilive.moe/" target="_blank" rel="noopener noreferrer">AniLive Library</a>
         </span>
         <span class="footer-divider" aria-hidden="true"></span>
         <a class="footer-main-link" href="https://alanwanco.xyz/" target="_blank" rel="noopener noreferrer">alanwanco.xyz</a>
